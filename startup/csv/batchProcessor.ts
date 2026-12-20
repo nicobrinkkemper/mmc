@@ -29,6 +29,6 @@ export const batchProcessor: ThemeBatchProcessorFn = (
   });
   return {
     batches,
-    releaseDate: batches[0].releaseDate,
+    releaseDate: batches[0]?.releaseDate,
   };
 };

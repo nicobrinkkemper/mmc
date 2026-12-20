@@ -11,7 +11,8 @@ declare global {
     images: Pick<Images[T], "batch"> | null
   ) => {
     batches: ThemeBatch[];
-    releaseDate: ThemeLevelData["releaseDate"];
+    /** Absent while a theme has no levels yet (an empty spreadsheet tab). */
+    releaseDate?: ThemeLevelData["releaseDate"];
   };
 
   type CsvReviver<H = string, V = any> = (

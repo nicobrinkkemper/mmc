@@ -156,29 +156,7 @@ Setting NODE_ENV to development will show any error and stacktraces in the conso
 
 ### Adding New Themes
 
-1. Add theme configuration in `src/config/themeConfig.ts`:
-```typescript
-createConfig({
-    theme: "new_theme",
-    gid: "spreadsheet_gid",
-    weekTrailers: ["video_id1", "video_id2"],
-})
-```
-
-2. Create theme assets:
-```
-public/new_theme/
-├── level/      # Level screenshots
-├── maker/      # Maker avatars
-└── batch/      # Batch images
-```
-
-3. Add theme styles in `src/css/new_theme.module.css`
-
-4. Add theme content in `src/content/new_theme.tsx`
-
-5. Add new theme to the barrel files (index.ts)
- - 
+Step by step, from the spreadsheet tab to the main theme: [docs/adding-a-theme.md](docs/adding-a-theme.md).
 
 ## Contributing
 
