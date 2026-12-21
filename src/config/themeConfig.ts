@@ -73,6 +73,11 @@ export const themeConfig = [
     gid: 70552422,
     weekTrailers: ["Ly4K9GMgzok"],
   }),
+  createConfig({
+    theme: "11mmc",
+    gid: 492584831,
+    weekTrailers: [],
+  }),
   // future themes below
   // createConfig({
   //   theme: "11mmc",

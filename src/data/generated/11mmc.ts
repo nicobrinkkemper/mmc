@@ -1,0 +1,1 @@
+export {default as _11mmc} from "./11mmc.json" with { type: "json" };
