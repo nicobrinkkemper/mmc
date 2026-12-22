@@ -28,10 +28,10 @@ declare global {
   };
 
   type Favicons = {
-    readonly favicon_512x512: string;
-    readonly favicon_192x192: string;
-    readonly favicon_64x64: string;
-    readonly favicon: string;
+    readonly favicon_512x512?: string;
+    readonly favicon_192x192?: string;
+    readonly favicon_64x64?: string;
+    readonly favicon?: string;
   };
 
   type ResizedBatchImage = Readonly<Record<80 | 160, [string]> & ResizedImage>;
