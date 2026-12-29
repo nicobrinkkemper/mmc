@@ -30,6 +30,8 @@ export function sizeOf(path: string) {
     assertSize(size);
     return size;
   } catch (error) {
-    throw new Error(`Could not get size of ${path}: ${error}`);
+    throw new Error(
+      `Could not read the image ${path}: ${error}. The file may be empty or damaged: replace it, or remove it.`
+    );
   }
 }
