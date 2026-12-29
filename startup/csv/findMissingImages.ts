@@ -74,12 +74,12 @@ export const findMissingImages = (
 
 export const formatMissingImages = (missing: MissingImage[], folder: string) =>
   [
-    `${missing.length} image${missing.length === 1 ? "" : "s"} not found:`,
+    `${missing.length} image${missing.length === 1 ? "" : "s"} not found, the theme logo is shown instead:`,
     ...missing.flatMap(({ kind, name, usedBy, expected, similar }) => [
       `  - ${kind} "${name}" (${usedBy})`,
       similar
         ? `      rename ${folder}/${kind}/${similar} to ${expected}, if that is the one`
         : `      add ${folder}/${kind}/${expected} (or .jpg, .jpeg, .webp)`,
     ]),
-    `  Or change the spreadsheet: correct the name, or remove the row if it is only a placeholder.`,
+    `  That is fine while a level is still being made. Otherwise add the images, or correct the name in the spreadsheet.`,
   ].join("\n");

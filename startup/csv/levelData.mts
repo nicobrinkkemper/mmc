@@ -12,13 +12,11 @@ export const parseLevels = (csv: string) =>
 export const levelData = <T extends Theme = Theme>(
   { theme, weekTrailers }: Pick<ThemeConfig<T>, "theme" | "weekTrailers">,
   { level, maker, batch }: Pick<Images[T], "level" | "maker" | "batch">,
-  parseResult: ReturnType<typeof parseLevels>
+  parseResult: ReturnType<typeof parseLevels>,
+  standIn: Parameters<typeof addLevelImages>[1]
 ) => {
   const unbatchedLevelData: ThemeLevelData[] = parseResult.map(
-    addLevelImages({
-      level,
-      maker,
-    })
+    addLevelImages({ level, maker }, standIn)
   );
   const levelData = batchProcessor(
     { theme, weekTrailers },

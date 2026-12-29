@@ -1,23 +1,17 @@
-import { assertObject } from "../../src/utils/pickAssert.js";
-
+/**
+ * Adds the images to a level. A level can be in the spreadsheet before its
+ * images are made: it shows the stand-in until then.
+ */
 export const addLevelImages =
-  (images: Pick<Images[Theme], "level" | "maker">) =>
+  (
+    images: Partial<Pick<Images[Theme], "level" | "maker">>,
+    standIn: { image: ResizedImage; thumbnail: ResizedImage }
+  ) =>
   <T extends CsvParseResult>(row: T): T & { images: LevelImages } => {
-    try {
-      assertObject(images.level, [
-        row.levelName.slug,
-        row.levelName.thumbnailSlug,
-      ]);
-      assertObject(images.maker, [row.makerName.slug]);
-    } catch (e) {
-      console.warn(
-        `No images for ${row.levelName.value}, batch: ${row.batchNumber}, order: ${row.order}`
-      );
-      throw e;
-    }
-    const levelImage = images.level[row.levelName.slug];
-    const levelThumbnailImage = images.level[row.levelName.thumbnailSlug];
-    const makerImage = images.maker[row.makerName.slug];
+    const levelImage = images.level?.[row.levelName.slug] ?? standIn.image;
+    const levelThumbnailImage =
+      images.level?.[row.levelName.thumbnailSlug] ?? standIn.thumbnail;
+    const makerImage = images.maker?.[row.makerName.slug] ?? standIn.image;
     return {
       ...row,
       images: {

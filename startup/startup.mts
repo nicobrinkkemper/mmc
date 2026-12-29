@@ -56,16 +56,26 @@ const processThemeData = async (
     listFiles(`${folder}/maker`),
   ]);
   const missing = findMissingImages(levels, { level, maker });
-  if (missing.length) throw new Error(formatMissingImages(missing, folder));
 
   const images = resizedPublic[theme];
   // every page of the theme uses the logo
-  if (!images?.images?.["logo" as never])
+  const { logo, logo_small } = (images?.images ?? {}) as Partial<
+    Record<string, ResizedImage>
+  >;
+  if (!logo || !logo_small)
     throw new Error(`the main logo is missing: add ${folder}/logo.png`);
 
   return {
-    ...levelData(themeConfig, images, levels),
-    images: images["images"],
+    data: {
+      ...levelData(themeConfig, images, levels, {
+        image: logo,
+        thumbnail: logo_small,
+      }),
+      images: images["images"],
+    },
+    note: missing.length
+      ? `${theme}: ${formatMissingImages(missing, folder)}`
+      : undefined,
   };
 };
 
@@ -76,13 +86,14 @@ const processThemeData = async (
 const updateTheme = async (
   config: ThemeConfig<Theme>,
   resizedPublic: ResizeImageStructure["public"]
-): Promise<{ usable: boolean; problem?: string }> => {
+): Promise<{ usable: boolean; problem?: string; note?: string }> => {
   const { theme } = config;
   const file = `${generatedFolder}/${theme}.json`;
   try {
-    await writeJson(await processThemeData(config, resizedPublic), file);
+    const { data, note } = await processThemeData(config, resizedPublic);
+    await writeJson(data, file);
     await writeThemeJson(theme, resizedPublic[theme], "images");
-    return { usable: true };
+    return { usable: true, note };
   } catch (e) {
     const usable = await access(file).then(
       () => true,
@@ -98,6 +109,7 @@ const updateTheme = async (
 
 const main = async () => {
   let problems: string[] = [];
+  let notes: string[] = [];
   try {
     const resizedFolders = await resizeFolders();
     const {
@@ -111,6 +123,7 @@ const main = async () => {
         themeConfig.map((config) => updateTheme(config, publicFolders))
       ).then(async (results) => {
         problems = results.flatMap(({ problem }) => problem ?? []);
+        notes = results.flatMap(({ note }) => note ?? []);
         if (results.some(({ usable }) => !usable)) {
           process.exitCode = 1;
           return;
@@ -157,6 +170,7 @@ const main = async () => {
     return;
   }
   // last, so the resize output does not push it off the screen
+  for (const note of notes) console.warn(`\n${note}`);
   for (const problem of problems) console.error(`\n${problem}`);
   console.log(
     problems.length
