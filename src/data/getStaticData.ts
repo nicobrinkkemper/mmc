@@ -9,27 +9,46 @@ import { getAdjacent } from "./getAdjacent.js";
 import { getTheme } from "./getTheme.js";
 import { getThemeInfo } from "./getThemeInfo.js";
 
+type ThemeImages = Record<string, { src?: string } | undefined>;
+
+const warnMissingImage = (theme: string, key: string) =>
+  console.warn(`Theme ${theme} has no image "${key}", leaving it out`);
+
+/**
+ * `{ [field]: url }` for a theme image, or `{}` with a warning when the theme
+ * lacks it: one missing image must not take down the whole page.
+ */
+const imageURL = (
+  theme: string,
+  images: ThemeImages | undefined,
+  key: string,
+  field = key
+): Record<string, string> => {
+  const src = images?.[key]?.src;
+  if (!src) {
+    warnMissingImage(theme, key);
+    return {};
+  }
+  return { [field]: absoluteURL(src) };
+};
+
 const mapAdjacent = (
-  {
-    images,
-  }: {
-    images: { logo_simple_small?: any; logo_small: any };
-  },
+  theme: string,
+  { images }: { images?: ThemeImages },
   path = ""
-) => ({
-  exists: true,
-  value: {
-    pathInfo: {
-      to: path,
+) => {
+  const logo = images?.["logo_simple_small"] ?? images?.["logo_small"];
+  if (!logo) warnMissingImage(theme, "logo_small");
+  return {
+    exists: true,
+    value: {
+      pathInfo: {
+        to: path,
+      },
+      images: logo ? { logo } : {},
     },
-    images: {
-      logo:
-        images && "logo_simple_small" in images
-          ? images.logo_simple_small
-          : images?.logo_small,
-    },
-  },
-});
+  };
+};
 
 export const getStaticData: GetStaticDataFn = async (pathInfo, options) => {
   const theme = pathInfo.theme;
@@ -167,6 +186,7 @@ export const getStaticData: GetStaticDataFn = async (pathInfo, options) => {
             next:
               adjacent.next.exists === true
                 ? mapAdjacent(
+                    adjacent.next.value,
                     await getTheme(adjacent.next.value),
                     `/${adjacent.next.value}${pathInfo.path}`
                   )
@@ -174,6 +194,7 @@ export const getStaticData: GetStaticDataFn = async (pathInfo, options) => {
             prev:
               adjacent.prev.exists === true
                 ? mapAdjacent(
+                    adjacent.prev.value,
                     await getTheme(adjacent.prev.value),
                     `/${adjacent.prev.value}${pathInfo.path}`
                   )
@@ -189,16 +210,7 @@ export const getStaticData: GetStaticDataFn = async (pathInfo, options) => {
             if (nestedOption in result.images) {
               continue;
             }
-            switch (nestedOption) {
-              default: {
-                if (!isKeyOf(nestedOption, images)) {
-                  console.warn(
-                    `Unhandled images option ${option}.${nestedOption}`
-                  );
-                  result[option][nestedOption] = nestedOption;
-                }
-              }
-            }
+            warnMissingImage(theme, nestedOption);
           }
           break;
         }
@@ -251,15 +263,18 @@ export const getStaticData: GetStaticDataFn = async (pathInfo, options) => {
         }
         case "favicons": {
           result.favicons = {
-            favicon_512x512: absoluteURL(images.favicon_512x512.src),
-            favicon_192x192: absoluteURL(images.favicon_192x192.src),
-            favicon_64x64: absoluteURL(images.favicon_64x64.src),
-            favicon: absoluteURL(images.favicon.src),
+            ...imageURL(theme, images, "favicon_512x512"),
+            ...imageURL(theme, images, "favicon_192x192"),
+            ...imageURL(theme, images, "favicon_64x64"),
+            ...imageURL(theme, images, "favicon"),
           };
           break;
         }
         case "image": {
-          result.image = absoluteURL(images?.favicon_512x512.src);
+          Object.assign(
+            result,
+            imageURL(theme, images, "favicon_512x512", "image")
+          );
           break;
         }
         case "title": {
