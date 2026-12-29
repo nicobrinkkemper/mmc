@@ -81,5 +81,5 @@ export const formatMissingImages = (missing: MissingImage[], folder: string) =>
         ? `      rename ${folder}/${kind}/${similar} to ${expected}, if that is the one`
         : `      add ${folder}/${kind}/${expected} (or .jpg, .jpeg, .webp)`,
     ]),
-    `  If the image is there, check the spelling of the name in the spreadsheet.`,
+    `  Or change the spreadsheet: correct the name, or remove the row if it is only a placeholder.`,
   ].join("\n");
