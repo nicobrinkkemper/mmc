@@ -1,14 +1,19 @@
-//
+import { access, readdir } from "node:fs/promises";
 import {
   generatedFolder,
   isValidTheme,
   themeConfig,
   themes,
 } from "../src/config/themeConfig.js";
-import { levelData } from "./csv/levelData.mjs";
+import {
+  findMissingImages,
+  formatMissingImages,
+} from "./csv/findMissingImages.js";
+import { levelData, parseLevels } from "./csv/levelData.mjs";
 import { writeFile } from "./file/writeFile.mjs";
 import { writeJson } from "./file/writeJson.mjs";
 import { resizeFolders } from "./resize/resizeFolders.mjs";
+import { resizeConfig } from "./resizeConfig.mjs";
 
 const generateJsonBarrel = (entries: string[], fileName: string) =>
   entries
@@ -30,18 +35,69 @@ const writeThemeJson = async (theme: string, images: any, fileName: string) =>
     }.json`
   );
 
+const listFiles = (folder: string) =>
+  readdir(folder).catch((e) => {
+    if (e.code === "ENOENT") return [];
+    throw e;
+  });
+
 const processThemeData = async (
   themeConfig: ThemeConfig<Theme>,
   resizedPublic: ResizeImageStructure["public"]
 ) => {
+  const { theme } = themeConfig;
+  const folder = `${resizeConfig.inputPath}/public/${theme}`;
   const csv = await themeConfig.fetchCsv();
+  if (csv === undefined) throw new Error("the spreadsheet was not downloaded");
+
+  const levels = parseLevels(csv);
+  const [level, maker] = await Promise.all([
+    listFiles(`${folder}/level`),
+    listFiles(`${folder}/maker`),
+  ]);
+  const missing = findMissingImages(levels, { level, maker });
+  if (missing.length) throw new Error(formatMissingImages(missing, folder));
+
+  const images = resizedPublic[theme];
+  // every page of the theme uses the logo
+  if (!images?.images?.["logo" as never])
+    throw new Error(`the main logo is missing: add ${folder}/logo.png`);
+
   return {
-    ...levelData(themeConfig, resizedPublic[themeConfig.theme], csv ?? ""),
-    images: resizedPublic[themeConfig.theme]["images"],
+    ...levelData(themeConfig, images, levels),
+    images: images["images"],
   };
 };
 
+/**
+ * One theme with a problem should not stop the others: it keeps the data that
+ * was generated last time. Returns false when there is no such data.
+ */
+const updateTheme = async (
+  config: ThemeConfig<Theme>,
+  resizedPublic: ResizeImageStructure["public"]
+): Promise<{ usable: boolean; problem?: string }> => {
+  const { theme } = config;
+  const file = `${generatedFolder}/${theme}.json`;
+  try {
+    await writeJson(await processThemeData(config, resizedPublic), file);
+    await writeThemeJson(theme, resizedPublic[theme], "images");
+    return { usable: true };
+  } catch (e) {
+    const usable = await access(file).then(
+      () => true,
+      () => false
+    );
+    const reason = e instanceof Error ? e.message : String(e);
+    const result = usable
+      ? `${theme} was not updated, it keeps the data generated earlier.`
+      : `${theme} has no data yet, the site can not be built with it.`;
+    return { usable, problem: `${result}\n${reason}` };
+  }
+};
+
 const main = async () => {
+  let problems: string[] = [];
   try {
     const resizedFolders = await resizeFolders();
     const {
@@ -52,12 +108,13 @@ const main = async () => {
     await Promise.all([
       // Process theme data
       Promise.all(
-        themeConfig.map(async (config) => {
-          const data = await processThemeData(config, publicFolders);
-          await writeJson(data, `${generatedFolder}/${config.theme}.json`);
-          return [config.theme, data];
-        })
-      ).then(async () => {
+        themeConfig.map((config) => updateTheme(config, publicFolders))
+      ).then(async (results) => {
+        problems = results.flatMap(({ problem }) => problem ?? []);
+        if (results.some(({ usable }) => !usable)) {
+          process.exitCode = 1;
+          return;
+        }
         await writeFile(
           generateJsonBarrel(themes, "themes"),
           `${generatedFolder}/themes.ts`
@@ -71,9 +128,10 @@ const main = async () => {
       }),
       // Handle public images
       Promise.all(
-        Object.entries(publicFolders).map(([theme, images]) =>
-          writeThemeJson(theme, images, "images")
-        )
+        Object.entries(publicFolders)
+          // updateTheme writes those of the themes
+          .filter(([folder]) => !isValidTheme(folder))
+          .map(([folder, images]) => writeThemeJson(folder, images, "images"))
       ).then(() =>
         writeFile(
           generateJsonBarrel(Object.keys(publicFolders), "images"),
@@ -93,10 +151,18 @@ const main = async () => {
       ),
     ]);
   } catch (e) {
-    console.trace(e);
-  } finally {
-    console.log("Done");
+    process.exitCode = 1;
+    console.error(e);
+    console.error("\nStartup failed, see the error above.");
+    return;
   }
+  // last, so the resize output does not push it off the screen
+  for (const problem of problems) console.error(`\n${problem}`);
+  console.log(
+    problems.length
+      ? `\nDone, with ${problems.length} of ${themes.length} themes not updated. Fix the above and run "npm run startup" again.`
+      : "Done"
+  );
 };
 
 main();

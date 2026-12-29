@@ -78,24 +78,20 @@ function queueJobs(jobGroup: ResizeJob[]) {
 
 export async function resizeImages() {
   const resizeInfo: ResizeInfoType = {};
-  try {
-    const { images } = await readDirectoryRecursive(resizeConfig.inputPath, [
-      ".png",
-      ".jpg",
-      ".jpeg",
-      ".webp",
-      ".svg",
-    ]);
-    const jobs = await mapPropsToResizeJobs(images);
-    for (const [group, jobGroup] of jobs) {
-      const resizedJobs = await queueJobs(jobGroup);
-      const data = resizeJobGroupToData(resizedJobs);
-      resizeInfo[group] = resizeInfo[group]
-        ? Object.assign(resizeInfo[group], data)
-        : data;
-    }
-    return resizeInfo;
-  } catch (e) {
-    console.trace(e);
+  const { images } = await readDirectoryRecursive(resizeConfig.inputPath, [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".svg",
+  ]);
+  const jobs = await mapPropsToResizeJobs(images);
+  for (const [group, jobGroup] of jobs) {
+    const resizedJobs = await queueJobs(jobGroup);
+    const data = resizeJobGroupToData(resizedJobs);
+    resizeInfo[group] = resizeInfo[group]
+      ? Object.assign(resizeInfo[group], data)
+      : data;
   }
+  return resizeInfo;
 }

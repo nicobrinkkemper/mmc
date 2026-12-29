@@ -65,8 +65,10 @@ too, and you can use it from the CSS.
 
 Level and maker images are matched to the spreadsheet by name. Spaces and
 punctuation become underscores, and case does not matter: the level
-"Big-Big P-switches" matches `level/Big-Big_P-switches.jpg`. When an image is
-missing, the data script stops and names the level it could not find.
+"Big-Big P-switches" matches `level/Big-Big_P-switches.jpg`. When images are
+missing, the data script lists all of them with the file to add or rename. That
+theme then keeps its earlier generated data, and the other themes are still
+updated.
 
 Images used only in CSS, without resizing, go in `resizeImages/src/assets/11mmc/`.
 
