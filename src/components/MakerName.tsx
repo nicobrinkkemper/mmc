@@ -39,7 +39,7 @@ export const MakerName: MakerNameType = ({
   }
   if (isMultiMaker) {
     const makers = splitSymbols(makerName);
-    const nationalities = splitSymbols(nationality).map(nationalityFlag);
+    const nationalities = splitSymbols(nationality);
     const makerIds = splitSymbols(makerId);
     const makerProps = makers.map((maker, index) => ({
       makerName: maker,
